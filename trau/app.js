@@ -1,6 +1,6 @@
 import {ids,loadGround} from './lidar.js'
-import {routes,solve} from './model.js?v=lidar2'
-import {scene} from './scene.js?v=lidar2'
+import {routes,solve} from './model.js?v=black1'
+import {scene} from './scene.js?v=black1'
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toFixed(d).replace('.',',')
 const sliders=[
@@ -52,6 +52,7 @@ async function selectRoute(){
   const signal=controller.signal
   const route=$('terrain').selectedIndex
   ready=false;reset();data=null
+  $('progress').firstElementChild.style.width='0%'
   $('start').disabled=true
   $('credit').hidden=$('scan').hidden=route<4
   $('state').textContent='Đang tải'
@@ -95,9 +96,35 @@ document.querySelectorAll('input[type=range],#weather,#mode').forEach(e=>e.oninp
 $('start').onclick=()=>{if(x>=end)reset();running=!running;status()}
 $('reset').onclick=reset
 $('camera').onclick=view.home
+$('profile').onclick=()=>view.camera([0,1.05,5.68])
+$('above').onclick=()=>view.camera([0,6,.12])
+function expand(){
+  const active=document.body.classList.toggle('wide')
+  if(active)document.querySelector('section').append($('actions'))
+  else $('details').before($('actions'))
+  $('expand').setAttribute('aria-pressed',String(active))
+  $('expand').title=active?'Thu nhỏ khung nhìn':'Mở rộng khung nhìn'
+  $('expand').setAttribute('aria-label',$('expand').title)
+}
+$('expand').onclick=expand
+$('lesson').onclick=()=>{
+  if(ready){running=false;update()}
+  const mass=+$('mass').value,slope=ready?p.slope:0
+  const pressures=[false,true].map(adaptive=>solve({route:0,mass,slope,adaptive,water:0,target:1,rain:false}))
+  $('comparison').innerHTML='<b>'+mass+' kg · Độ dốc '+fmt(slope)+'°</b>'+pressures.map(q=>'<div>'+fmt(q.area*10000,0)+' cm² mỗi móng <b>'+fmt(q.pressure)+' kPa</b></div>').join('')
+  $('study').showModal()
+}
+$('experiment').onclick=()=>{
+  $('study').close()
+  $('mass').value=650;$('weather').selectedIndex=0;$('mode').selectedIndex=0
+  $('terrain').selectedIndex=0;$('terrain').onchange()
+  $('mode').focus()
+}
 $('help').onclick=()=>$('info').showModal()
 $('details').onclick=()=>{if(ready){running=false;update();$('tech').showModal()}}
-window.onkeydown=e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!e.target.matches('button,select')){e.preventDefault();if(!e.repeat)$('start').click()}}
+window.onkeydown=e=>{
+  if(e.key==='Escape'&&document.body.classList.contains('wide')&&!document.querySelector('dialog[open]'))expand()
+  if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!e.target.matches('button,select')){e.preventDefault();if(!e.repeat)$('start').click()}}
 function sample(){
   return [t.toFixed(2),x.toFixed(3),$('place').textContent,p.mass,p.slope,p.water,+p.rain,+p.adaptive,p.target,running?m.speed.toFixed(3):0,m.pressure.toFixed(2),m.margin.toFixed(1),$('state').textContent].join(';')
 }
@@ -130,6 +157,7 @@ function frame(now){
       $('metrics').textContent=fmt(end,2)+' m · Dốc '+fmt(p.slope)+'° · Lưới 5 cm'
       if(running)$('note').textContent='Dự trữ lực kéo '+fmt(m.margin,0)+' N. '+(p.adaptive?'Tự giảm tốc theo độ dốc.':'Giữ vận tốc đặt.')
     }
+    $('progress').firstElementChild.style.width=(100*x/end)+'%'
     for(const [id,value,unit,d] of [['distance',x,'m',1],['time',t,'s',1],['speed',running?m.speed:0,'m/s',2],['pressure',m.pressure,'kPa',1]])
       $(id).innerHTML=fmt(value,d)+' <small>'+unit+'</small>'
     last=running?now:-2

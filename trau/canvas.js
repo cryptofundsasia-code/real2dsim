@@ -1,10 +1,10 @@
 // Chiếu cùng mô hình trâu và tọa độ LiDAR trên CPU khi thiếu WebGL 2.
 import * as T from '../site/vendor/three/three.module.min.js'
 export function canvasView(){
-  const domElement=document.createElement('canvas'),ctx=domElement.getContext('2d')
+  const domElement=document.createElement('canvas'),ctx=domElement.getContext('2d',{willReadFrequently:true})
   let W,H,scale,depth,pixels,colors,previous,cloudColors
   const setSize=(w,h)=>{
-    scale=Math.min(1,980/w)
+    scale=Math.min(1,1240/w)
     W=domElement.width=Math.round(w*scale);H=domElement.height=Math.round(h*scale)
     depth=new Float32Array(W*H);pixels=ctx.createImageData(W,H)
   }
@@ -82,26 +82,54 @@ export function canvasView(){
     const shade=[]
     for(let j=0;j<30;j++)shade.push(project(new T.Vector3(1.3*Math.cos(j*.21),0,.66*Math.sin(j*.21)).applyMatrix4(bot.matrixWorld)))
     path(shade,'#14292744')
-    const faces=[],light=new T.Vector3(4,9,5).normalize(),u=new T.Vector3(),v=new T.Vector3()
-    for(const child of bot.children){
-      if(child.isInstancedMesh)continue
-      child.traverse(o=>{
-        if(!o.isMesh||o.isInstancedMesh)return
-        const geo=o.geometry,attr=geo.attributes.position,idx=geo.index
-        const vertices=Array.from({length:attr.count},(_,i)=>new T.Vector3().fromBufferAttribute(attr,i).applyMatrix4(o.matrixWorld))
-        const screen=vertices.map(q=>project(q.clone()))
-        for(let i=0;i<(idx?.count||attr.count);i+=3){
-          const [j,k,l]=idx?[idx.getX(i),idx.getX(i+1),idx.getX(i+2)]:[i,i+1,i+2]
-          const A=screen[j],B=screen[k],C=screen[l]
-          if((B.x-A.x)*(C.y-A.y)>(C.x-A.x)*(B.y-A.y))continue
-          const dot=u.subVectors(vertices[k],vertices[j]).cross(v.subVectors(vertices[l],vertices[j])).normalize().dot(light)
-          const color=o.material.color.clone().multiplyScalar(.52+.75*Math.max(0,dot)).getStyle()
-          faces.push({pts:[A,B,C],d:A.z+B.z+C.z,color})
+    // Bộ đệm độ sâu tránh hiện xuyên vỏ máy. Nội suy ánh sáng ở từng đỉnh.
+    const frame=ctx.getImageData(0,0,W,H),out=frame.data
+    depth.fill(Infinity)
+    const transform=new T.Matrix4(),normalMatrix=new T.Matrix3()
+    const light=new T.Vector3(.47,.82,.33).normalize()
+    const dir=cam.position.clone().sub(bot.getWorldPosition(new T.Vector3())).normalize()
+    const half=dir.clone().add(light).normalize(),normal=new T.Vector3(),vertex=new T.Vector3()
+    const vbuf=new Float32Array(4*2048)
+    bot.traverse(o=>{
+      if(!o.isMesh||o.isInstancedMesh)return
+      const {attributes:{position,normal:n},index}=o.geometry,m=o.material
+      const color=m.color.getHex(),red=color>>16,green=color>>8&255,blue=color&255
+      const hide=m.userData.hide,led=m.emissive.b>0,gloss=1-m.roughness
+      transform.multiplyMatrices(matrix,o.matrixWorld)
+      normalMatrix.getNormalMatrix(o.matrixWorld)
+      const v=position.count*4>vbuf.length?new Float32Array(position.count*4):vbuf
+      for(let i=0;i<position.count;i++){
+        vertex.fromBufferAttribute(position,i).applyMatrix4(transform)
+        normal.fromBufferAttribute(n,i).applyNormalMatrix(normalMatrix)
+        const k=i*4
+        v[k]=(vertex.x+1)*W*.5;v[k+1]=(1-vertex.y)*H*.5;v[k+2]=vertex.z
+        const rim=(1-Math.abs(normal.dot(dir)))**3
+        const spec=Math.max(0,normal.dot(half))**(10+gloss*57)
+        v[k+3]=led?1.1:.54+.72*Math.max(0,normal.dot(light))+.16*normal.y+rim*.92+spec*(.65+gloss*2)
+      }
+      for(let i=0;i<index.count;i+=3){
+        const a=index.array[i]*4,b=index.array[i+1]*4,c=index.array[i+2]*4
+        const ax=v[a],ay=v[a+1],bx=v[b],by=v[b+1],cx=v[c],cy=v[c+1]
+        const ux=bx-ax,uy=by-ay,vx=cx-ax,vy=cy-ay,area=ux*vy-uy*vx
+        if(area>=-.001||v[a+2]>1||v[b+2]>1||v[c+2]>1)continue
+        const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),right=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)))
+        const bottom=Math.min(H-1,Math.floor(Math.max(ay,by,cy)))
+        const inv=1/area
+        for(let y=Math.max(0,Math.ceil(Math.min(ay,by,cy)));y<=bottom;y++){
+          for(let x=left;x<=right;x++){
+            const l=((x-ax)*vy-(y-ay)*vx)*inv,r=((y-ay)*ux-(x-ax)*uy)*inv,h=1-l-r
+            if(l<0||r<0||h<0)continue
+            const j=y*W+x,z=h*v[a+2]+l*v[b+2]+r*v[c+2]
+            if(z>=depth[j])continue
+            depth[j]=z
+            const f=h*v[a+3]+l*v[b+3]+r*v[c+3]
+            const grain=hide?((Math.imul(x*71237^y*11377,1597334677)>>>28)-7)*.79:0
+            out[4*j]=red*f+grain;out[4*j+1]=green*f+grain;out[4*j+2]=blue*f+grain;out[4*j+3]=255
+          }
         }
-      })
-    }
-    faces.sort((l,r)=>r.d-l.d)
-    for(const f of faces)path(f.pts,f.color)
+      }
+    })
+    ctx.putImageData(frame,0,0)
     if(p.water){
       const level=project(new T.Vector3(0,p.water/100,0).applyMatrix4(bot.matrixWorld))
       ctx.fillStyle='#409dab88';ctx.fillRect(0,level.y,W,H)

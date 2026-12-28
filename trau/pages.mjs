@@ -5,8 +5,8 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const dest='.build/trau-viet'
 const files=[
-  'index.html','.nojekyll','LICENSE','LICENSE-GROUNDS','LICENSE-APACHE','NOTICE',
-  ...['ui.css','app.js','scene.js','model.js','canvas.js','lidar.js'].map(name=>'trau/'+name),
+  'index.html','.nojekyll','LICENSE','LICENSE-GROUNDS','LICENSE-MIT','LICENSE-APACHE','NOTICE',
+  ...['ui.css','app.js','scene.js','model.js','canvas.js','lidar.js','buffalo.js'].map(name=>'trau/'+name),
   ...['ground','obstacles','robot','lang','dae'].map(n=>'site/lib/'+n+'.js'),
   ...(await readdir('site/data')).filter(n=>/\.(bin\.gz|jpg|json)$/.test(n)&&!n.includes('props')).map(n=>'site/data/'+n),
   ...['three.core.min.js','three.module.min.js','OrbitControls.js','LICENSE.txt'].map(name=>'site/vendor/three/'+name),

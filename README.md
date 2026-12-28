@@ -1,5 +1,7 @@
 # Trâu Việt · Mô phỏng địa hình 3D
 
+**Long Ngo dựng mô phỏng Trâu Việt để phục vụ học tập.** Phần mã và thiết kế riêng của Trâu Việt tại `index.html` và `trau/` dùng [giấy phép MIT](LICENSE-MIT). Giữ nguyên giấy phép của real2Dsim (MPL-2.0 và Apache-2.0), GrandTour (CC BY-SA 4.0), Three.js và các phông chữ. Xem NOTICE để biết nguồn tài nguyên.
+
 [Trang GitHub Pages](https://cryptofundsasia-code.github.io/real2dsim/#duong-nhua) · [Thông số và giới hạn mô hình](trau/README.md)
 
 Trang mở ở đường nhựa ven đồi. Chọn một trong sáu địa hình LiDAR GrandTour hoặc bốn cảnh Việt Nam giả lập. Điều chỉnh khối lượng từ 400 đến 1.500 kg, chọn thời tiết và kiểu bước rồi nhấn **Bắt đầu**. Đây là mô phỏng gần tĩnh với hệ số nền giả định, chưa kiểm chứng trên thiết bị thực.

@@ -1,5 +1,7 @@
 # Licences by Part
 
+**Long Ngo dựng mô phỏng Trâu Việt để phục vụ học tập.** Phần mã và thiết kế riêng của Trâu Việt tại `index.html` và `trau/` dùng [giấy phép MIT](LICENSE-MIT). Giữ nguyên giấy phép của real2Dsim (MPL-2.0 và Apache-2.0), GrandTour (CC BY-SA 4.0), Three.js và các phông chữ. Xem NOTICE để biết nguồn tài nguyên.
+
 `real2dsim` (`real2Dsim`) is Copyright (c) 2026 Phan Tran Anh Quan (`Jokejoker-designer`). First-party code is released under a two-tier open-source model (**MPL-2.0** for the core engine and **Apache-2.0** for the web interface, utilities, and tests), while all bundled third-party datasets, robot models, policies, parameter tables, and libraries strictly retain their original upstream licences. See [NOTICE](NOTICE) for consolidated attribution notices.
 
 ---

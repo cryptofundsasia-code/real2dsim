@@ -1,5 +1,6 @@
+import {buffalo} from './buffalo.js'
 import {terrain} from './lidar.js'
-import {canvasView} from './canvas.js'
+import {canvasView} from './canvas.js?v=black1'
 import * as T from '../site/vendor/three/three.module.min.js'
 import {OrbitControls} from '../site/vendor/three/OrbitControls.js'
 const V=T.Vector3, pi=Math.PI
@@ -44,7 +45,6 @@ export function scene(host){
   }
   const ground=group(world),bot=group(ground),body=group(bot)
   const box=new T.BoxGeometry(),oval=new T.IcosahedronGeometry(.5,1),rock=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12)
-  const black=0x18272c,iron=0x455961,orange=0xed7625,silver=0xbccac7
   const mats=new Map()
   function part(g,shape,c,x,y,z,w,h,d){
     if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,flatShading:true,metalness:.33,roughness:.48}))
@@ -56,45 +56,7 @@ export function scene(host){
     o.position.lerpVectors(a,b,.5);o.scale.y=v.length()+.01
     o.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())
   }
-  function rod(g,a,b,d,end,c){
-    span(part(g,new T.CylinderGeometry(end,d,1,10),c,0,0,0,1,1,1),new V(...a),new V(...b))
-  }
-  part(body,oval,iron,-.12,1.09,0,2.12,.97,1.02)
-  part(body,oval,black,.52,1.23,0,1.11,1.04,1.07)
-  part(body,box,orange,-.12,1.54,0,1.12,.095,.56)
-  for(let i=0;i<8;i++)part(body,box,black,-.58+i*.1,1.595,0,.052,.03,.4)
-  rod(body,[-1,1.24,0],[-1.27,.58,0],.04,.025,black)
-  part(body,oval,black,-1.27,.51,0,.12,.27,.12)
-  const head=group(body,1.14,1.31)
-  part(head,oval,iron,0,0,0,.79,.77,.75)
-  part(head,oval,black,.32,-.2,0,.6,.43,.58)
-  part(head,oval,iron,.51,-.25,0,.34,.28,.52)
-  part(head,box,orange,.32,.1,0,.13,.055,.38)
-  const legs=[]
-  for(const s of [-1,1]){
-    part(head,oval,black,.644,-.22,s*.113,.065,.063,.082)
-    part(head,oval,0x6dfff5,.281,.026,s*.228,.105,.064,.089)
-    part(head,oval,black,-.16,.014,s*.4,.28,.11,.41).rotation.x=s*.3
-    const horn=[[0,.2,.23],[-.04,.27,.54],[-.22,.37,.81],[-.44,.56,.96],[-.59,.78,.93],[-.67,.91,.82]]
-    for(let j=1;j<horn.length;j++){
-      const point=i=>[horn[i][0],horn[i][1],s*horn[i][2]]
-      rod(head,point(j-1),point(j),.145-.024*j,j===5?.003:.121-.024*j,j===1?orange:0xd6d4bf)
-    }
-    part(body,box,black,-.13,1.15,s*.477,.83,.4,.086)
-    part(body,box,orange,-.13,1.17,s*.525,.74,.26,.035)
-    for(let i=0;i<4;i++)part(body,box,black,-.38+i*.095,1.17,s*.55,.044,.17,.02).rotation.z=-.3
-    for(const f of [-1,1]){
-      const x=f*.67,z=s*.395
-      const axle=(g,d,c)=>{const o=part(g,tube,c,x,1.08,z,d,.27,d);o.rotation.x=pi/2;return o}
-      axle(body,.46,iron);axle(body,.325,black).position.z+=s*.045
-      axle(body,.21,orange).position.z+=s*.057
-      const foot=group(bot)
-      for(const k of [-1,1])part(foot,box,black,0,.071,k*.062,.285,.142,.108)
-      legs.push({x,z,f,phase:(f===1?0:.25)+(s===1?.5:0),foot,
-        top:part(bot,box,iron,0,0,0,.23,1,.19),low:part(bot,tube,silver,0,0,0,.14,1,.14),
-        joint:axle(bot,.24,black),cap:axle(bot,.14,orange),s})
-    }
-  }
+  const {head,legs,tail,weather}=buffalo(bot,body,group)
   // Gom vật thể lặp lại để giảm số lệnh vẽ trên điện thoại.
   const batches=new Map(),dummy=new T.Object3D()
   function add(g,c,x,y,z,w,h,d,a=0){
@@ -153,7 +115,7 @@ export function scene(host){
   flush(drops)
   let current,theta=0
   function configure(p){
-    dirty=true;current=p;theta=p.slope*pi/180;ground.rotation.z=theta
+    weather(p);dirty=true;current=p;theta=p.slope*pi/180;ground.rotation.z=theta
     fields.visible=p.route===0;woods.visible=p.route===3;stones.visible=[1,2].includes(p.route)
     hurdles.scale.y=p.obstacle
     road.material.color.set([0xd4ae77,0x737a66,0xae845a,0x99774a][p.route])
@@ -164,7 +126,7 @@ export function scene(host){
     sun.intensity=p.rain?.75:2.25
   }
   function home(){
-    cam.position.copy(orbit.target).add(new V(3.4,2.25,4.95).multiplyScalar(Math.max(1,1.14/cam.aspect)))
+    cam.position.copy(orbit.target).add(new V(3.65,1.83,5.09).multiplyScalar(Math.max(1,1.14/cam.aspect)))
     orbit.update()
   }
   new ResizeObserver(()=>{
@@ -181,7 +143,7 @@ export function scene(host){
     body.rotation.z=pose?.slope||0
     drops.position.y=-(t*5%2)
     body.position.y=x?.023*Math.sin(x*4*pi):0
-    head.rotation.z=-.06+body.position.y
+    head.rotation.z=-.11+body.position.y;tail.rotation.x=.17*Math.sin(x*3)
     for(const l of legs){
       const u=(x+l.phase)%1, swing=Math.max(0,(u-.75)*4)
       const dx=u<.75?.375-u:-.375+.75*swing
@@ -193,9 +155,9 @@ export function scene(host){
       const hip=new V(l.x,1.08,l.z).applyQuaternion(body.quaternion).add(body.position)
       const ankle=new V(l.x+dx,.14+lift,l.z)
       const knee=hip.clone().lerp(ankle,.5)
-      knee.x-=l.f*(.17+lift*.7)
+      knee.x-=l.f*Math.sqrt(Math.max(.003,.54**2-hip.distanceToSquared(ankle)/4))
       span(l.top,hip,knee);span(l.low,knee,ankle)
-      l.joint.position.copy(knee);l.cap.position.copy(knee);l.cap.position.z+=l.s*.02
+      l.joint.position.copy(knee)
       l.foot.position.set(ankle.x,lift,l.z);l.foot.scale.z=current.adaptive?1.06:.57
     }
     const target=new V(.23,.98,0).applyQuaternion(bot.quaternion).add(bot.position).applyQuaternion(bot.parent.quaternion)
@@ -205,5 +167,10 @@ export function scene(host){
     else renderer.render(world,cam)
     dirty=false
   }
-  return {configure,draw,home,setGround,layers,cpu:renderer.cpu}
+  function camera(side){
+    const direction=new V(...side).applyQuaternion(bot.quaternion)
+    cam.position.copy(orbit.target).add(direction.multiplyScalar(Math.max(1,1.1/cam.aspect)))
+    orbit.update();dirty=true
+  }
+  return {configure,draw,home,camera,setGround,layers,cpu:renderer.cpu}
 }

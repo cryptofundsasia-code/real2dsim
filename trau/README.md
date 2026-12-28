@@ -1,5 +1,7 @@
 # Trâu Việt
 
+**Long Ngo dựng mô phỏng Trâu Việt để phục vụ học tập.** Phần mã và thiết kế riêng của Trâu Việt tại `index.html` và `trau/` dùng [giấy phép MIT](../LICENSE-MIT). Giữ nguyên giấy phép của real2Dsim (MPL-2.0 và Apache-2.0), GrandTour (CC BY-SA 4.0), Three.js và các phông chữ. Xem NOTICE để biết nguồn tài nguyên.
+
 Tại thư mục gốc, chạy `python3 -m http.server 8080` rồi mở http://localhost:8080/. Để dùng GitHub Pages, chọn main và / (root). Trình mô phỏng gốc vẫn ở site/. Kiểm thử bằng `node trau/test.mjs`.
 
 Trang này dùng Three.js và IBM Plex Sans có sẵn trong site/. Bốn tuyến Việt Nam dài 50 m là cảnh tổng hợp.
