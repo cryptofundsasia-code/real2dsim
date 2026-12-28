@@ -1,6 +1,6 @@
 import {ids,loadGround} from './lidar.js'
-import {routes,solve} from './model.js?v=lidar1'
-import {scene} from './scene.js?v=lidar1'
+import {routes,solve} from './model.js?v=lidar2'
+import {scene} from './scene.js?v=lidar2'
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toFixed(d).replace('.',',')
 const sliders=[
@@ -20,7 +20,7 @@ const keys=['duong-ruong','suoi-can','doc-nui','duong-rung',...ids]
 let running=false,x=0,t=0,log=[],p,m
 function update(){
   const route=$('terrain').selectedIndex
-  p={route,rain:!!$('weather').selectedIndex,adaptive:!$('mode').selectedIndex}
+  p={route,obstacle:routes[route][5],rain:!!$('weather').selectedIndex,adaptive:!$('mode').selectedIndex}
   for(const [id,,,,,,unit] of sliders){
     p[id]=+$(id).value
     $('o'+id).textContent=fmt(p[id],id==='target'?1:0)+' '+unit

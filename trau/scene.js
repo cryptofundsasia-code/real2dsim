@@ -2,11 +2,10 @@ import {terrain} from './lidar.js'
 import {canvasView} from './canvas.js'
 import * as T from '../site/vendor/three/three.module.min.js'
 import {OrbitControls} from '../site/vendor/three/OrbitControls.js'
-import {routes} from './model.js'
 const V=T.Vector3, pi=Math.PI
 export function scene(host){
   let renderer
-  try{renderer=new T.WebGLRenderer({antialias:true})}catch{renderer=canvasView()}
+  try{const canvas=document.createElement("canvas"); const context=canvas.getContext("webgl2",{antialias:true}); renderer=context?new T.WebGLRenderer({canvas,context}):canvasView()}catch{renderer=canvasView()}
   let data=null,root=null,dirty=true,prior=-1
   function setGround(next){
     if(root){
@@ -156,7 +155,7 @@ export function scene(host){
   function configure(p){
     dirty=true;current=p;theta=p.slope*pi/180;ground.rotation.z=theta
     fields.visible=p.route===0;woods.visible=p.route===3;stones.visible=[1,2].includes(p.route)
-    hurdles.scale.y=routes[p.route][5]
+    hurdles.scale.y=p.obstacle
     road.material.color.set([0xd4ae77,0x737a66,0xae845a,0x99774a][p.route])
     water.visible=p.water>0;water.position.y=p.water/100
     drops.visible=p.rain
