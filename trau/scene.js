@@ -1,15 +1,39 @@
+import {terrain} from './lidar.js'
+import {canvasView} from './canvas.js'
 import * as T from '../site/vendor/three/three.module.min.js'
 import {OrbitControls} from '../site/vendor/three/OrbitControls.js'
 import {routes} from './model.js'
 const V=T.Vector3, pi=Math.PI
 export function scene(host){
-  const renderer=new T.WebGLRenderer({antialias:true})
+  let renderer
+  try{renderer=new T.WebGLRenderer({antialias:true})}catch{renderer=canvasView()}
+  let data=null,root=null,dirty=true,prior=-1
+  function setGround(next){
+    if(root){
+      world.remove(root)
+      for(const o of root.children){
+        o.material.map?.dispose();o.material.dispose();o.geometry.dispose()
+      }
+    }
+    data=next
+    root=data?terrain(data):null
+    ground.visible=!data
+    if(root){world.add(root,bot)}else ground.add(bot)
+    dirty=true
+  }
+  function layers(points,line){
+    if(!root)return
+    root.children[1].visible=points
+    root.children[2].visible=line
+    dirty=true
+  }
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
   host.append(renderer.domElement)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   const world=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.04,160)
   const orbit=new OrbitControls(cam,renderer.domElement)
+  orbit.addEventListener('change',()=>{dirty=true})
   orbit.enablePan=false;orbit.maxPolarAngle=1.49;orbit.minDistance=2;orbit.maxDistance=14
   const sun=new T.DirectionalLight(0xffecd1,2.25)
   sun.castShadow=true
@@ -130,7 +154,7 @@ export function scene(host){
   flush(drops)
   let current,theta=0
   function configure(p){
-    current=p;theta=p.slope*pi/180;ground.rotation.z=theta
+    dirty=true;current=p;theta=p.slope*pi/180;ground.rotation.z=theta
     fields.visible=p.route===0;woods.visible=p.route===3;stones.visible=[1,2].includes(p.route)
     hurdles.scale.y=routes[p.route][5]
     road.material.color.set([0xd4ae77,0x737a66,0xae845a,0x99774a][p.route])
@@ -141,15 +165,21 @@ export function scene(host){
     sun.intensity=p.rain?.75:2.25
   }
   function home(){
-    cam.position.copy(orbit.target).add(new V(3.4,1.68,4.95).multiplyScalar(Math.max(1,1.14/cam.aspect)))
+    cam.position.copy(orbit.target).add(new V(3.4,2.25,4.95).multiplyScalar(Math.max(1,1.14/cam.aspect)))
     orbit.update()
   }
   new ResizeObserver(()=>{
-    renderer.setSize(host.clientWidth,host.clientHeight,false)
+    dirty=true;renderer.setSize(host.clientWidth,host.clientHeight,false)
     cam.aspect=host.clientWidth/host.clientHeight;cam.updateProjectionMatrix();home()
   }).observe(host)
   function draw(x,t,m){
-    bot.position.x=x
+    if(!dirty&&prior===x)return
+    prior=x
+    const pose=data?.pose(x)
+    if(pose)bot.position.set(pose.x,pose.h,-pose.y)
+    else bot.position.set(x,0,0)
+    bot.rotation.y=pose?.yaw||0
+    body.rotation.z=pose?.slope||0
     drops.position.y=-(t*5%2)
     body.position.y=x?.023*Math.sin(x*4*pi):0
     head.rotation.z=-.06+body.position.y
@@ -159,8 +189,9 @@ export function scene(host){
       const offset=x+dx+l.x-2
       const edge=Math.abs(offset-Math.round(offset/1.2)*1.2)
       const support=offset<-.26?0:hurdles.scale.y*Math.max(0,Math.min(1,(.26-edge)/.11))
-      const lift=Math.max(support,m.clearance*Math.sin(pi*swing))
-      const hip=new V(l.x,1.08+body.position.y,l.z)
+      const rise=m.clearance*Math.sin(pi*swing)
+      const lift=pose?pose.foot(l.x+dx,l.z)+rise:Math.max(support,rise)
+      const hip=new V(l.x,1.08,l.z).applyQuaternion(body.quaternion).add(body.position)
       const ankle=new V(l.x+dx,.14+lift,l.z)
       const knee=hip.clone().lerp(ankle,.5)
       knee.x-=l.f*(.17+lift*.7)
@@ -168,10 +199,12 @@ export function scene(host){
       l.joint.position.copy(knee);l.cap.position.copy(knee);l.cap.position.z+=l.s*.02
       l.foot.position.set(ankle.x,lift,l.z);l.foot.scale.z=current.adaptive?1.06:.57
     }
-    const target=new V(x+.23,.98,0).applyQuaternion(ground.quaternion)
+    const target=new V(.23,.98,0).applyQuaternion(bot.quaternion).add(bot.position).applyQuaternion(bot.parent.quaternion)
     cam.position.sub(orbit.target).add(target);orbit.target.copy(target);orbit.update()
     sun.position.copy(target).add(new V(4,9,5));sun.target.position.copy(target)
-    renderer.render(world,cam)
+    if(renderer.cpu)renderer.render(world,cam,bot,root,data,current,t)
+    else renderer.render(world,cam)
+    dirty=false
   }
-  return {configure,draw,home}
+  return {configure,draw,home,setGround,layers,cpu:renderer.cpu}
 }

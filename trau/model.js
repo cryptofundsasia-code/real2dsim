@@ -17,13 +17,17 @@ export function solve({route,mass,slope,water,target,rain,adaptive}) {
   const pull=Math.min(5200,grip*normal)
   const load=mass*9.81*Math.sin(angle)+normal*rolling
   const clearance=adaptive?.24:.12
-  const requested=target/(adaptive?1+depth*1.5+slope/25+obstacle*2:1)
+  const requested=target/(adaptive?1+depth*1.5+Math.abs(slope)/25+obstacle*2:1)
   // ρ = 1000 kg/m³, Cd = 1, bề rộng ngập quy đổi 0,6 m
   const drag=300*depth*requested**2
-  const margin=pull-load-drag
+  const margin=pull-Math.abs(load+drag)
   const reason=depth>.65?'Nước quá sâu. Giảm xuống tối đa 65 cm.':
     pressure>limit?'Nguy cơ lún. Giảm tải hoặc mở rộng móng bằng bước thích nghi.':
-    margin<=0?'Thiếu lực kéo. Giảm dốc, tải hoặc vận tốc.':
+    margin<=0?'Thiếu lực kéo hoặc hãm. Giảm dốc, tải hoặc vận tốc.':
     clearance<obstacle?'Dễ vấp vật cản. Chọn bước thích nghi.':''
   return {pressure,limit,grip,pull,load,drag,margin,area,clearance,reason,speed:reason?0:requested}
 }
+// Hệ số giả định cho sáu bề mặt, thứ tự theo ids trong lidar.js.
+routes.push([0,0,.78,.025,500,.02],[0,0,.57,.07,140,.09],
+  [0,0,.48,.09,90,.08],[0,0,.66,.08,170,.15],
+  [0,0,.68,.09,120,.12],[0,0,.55,.08,125,.1])

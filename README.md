@@ -1,8 +1,8 @@
 # Trâu Việt · Mô phỏng địa hình 3D
 
-[Trang GitHub Pages](https://cryptofundsasia-code.github.io/real2dsim/) · [Thông số và giới hạn mô hình](trau/README.md)
+[Trang GitHub Pages](https://cryptofundsasia-code.github.io/real2dsim/#duong-nhua) · [Thông số và giới hạn mô hình](trau/README.md)
 
-Chọn đường ruộng, suối cạn, dốc núi hoặc đường rừng. Điều chỉnh khối lượng từ 400 đến 1.500 kg, chọn thời tiết và kiểu bước rồi nhấn **Bắt đầu**. Đây là mô phỏng gần tĩnh trên cảnh tổng hợp, chưa kiểm chứng trên thiết bị thực.
+Trang mở ở đường nhựa ven đồi. Chọn một trong sáu địa hình LiDAR GrandTour hoặc bốn cảnh Việt Nam giả lập. Điều chỉnh khối lượng từ 400 đến 1.500 kg, chọn thời tiết và kiểu bước rồi nhấn **Bắt đầu**. Đây là mô phỏng gần tĩnh với hệ số nền giả định, chưa kiểm chứng trên thiết bị thực.
 
 - Chạy tại máy với Node.js 20 trở lên bằng `npm start` và mở http://localhost:8120/.
 - Kiểm thử và đóng gói trang tĩnh bằng `npm run build:pages`. Kết quả nằm ở `.build/trau-viet/`.

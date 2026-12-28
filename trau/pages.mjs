@@ -1,12 +1,14 @@
-// Dùng đúng các tệp tĩnh của trang gốc, không đưa máy chủ hoặc bộ dữ liệu vào bản chạy thử.
+// Dùng đúng các tệp tĩnh của trang gốc, không đưa máy chủ hoặc dữ liệu không dùng vào bản chạy thử.
 import {copyFile, mkdir, readdir} from 'node:fs/promises'
 import {dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const dest='.build/trau-viet'
 const files=[
-  'index.html','.nojekyll','LICENSE-APACHE','NOTICE',
-  ...['ui.css','app.js','scene.js','model.js'].map(name=>'trau/'+name),
+  'index.html','.nojekyll','LICENSE','LICENSE-GROUNDS','LICENSE-APACHE','NOTICE',
+  ...['ui.css','app.js','scene.js','model.js','canvas.js','lidar.js'].map(name=>'trau/'+name),
+  ...['ground','obstacles','robot','lang','dae'].map(n=>'site/lib/'+n+'.js'),
+  ...(await readdir('site/data')).filter(n=>/\.(bin\.gz|jpg|json)$/.test(n)&&!n.includes('props')).map(n=>'site/data/'+n),
   ...['three.core.min.js','three.module.min.js','OrbitControls.js','LICENSE.txt'].map(name=>'site/vendor/three/'+name),
   ...(await readdir('site/fonts')).filter(name=>/\.(woff2|txt)$/.test(name)).map(name=>'site/fonts/'+name)
 ]
