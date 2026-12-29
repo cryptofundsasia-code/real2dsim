@@ -95,3 +95,4 @@ dialog::backdrop{background:#00132cb8}form{float:right}form button{margin-left:1
 .wide #actions{width:min(340px,94vw);box-shadow:none}
 .wide #actions button{min-height:40px}
 @media(max-width:360px){#views button{width:34px}.tag{font-size:10px;gap:4px;padding:7px}header{padding:0 9px;gap:6px}}
+@media(max-width:410px){#views button{width:34px}}@media(max-width:335px){#views button{width:30px}}

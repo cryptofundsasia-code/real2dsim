@@ -1,6 +1,6 @@
-import {buffalo} from './buffalo.js'
+import {buffalo} from './buffalo.js?v=alloy2'
 import {terrain} from './lidar.js'
-import {canvasView} from './canvas.js?v=black1'
+import {canvasView} from './canvas.js?v=alloy2'
 import * as T from '../site/vendor/three/three.module.min.js'
 import {OrbitControls} from '../site/vendor/three/OrbitControls.js'
 const V=T.Vector3, pi=Math.PI
@@ -54,7 +54,7 @@ export function scene(host){
   function span(o,a,b){
     const v=b.clone().sub(a)
     o.position.lerpVectors(a,b,.5);o.scale.y=v.length()+.01
-    o.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())
+    o.rotation.z=Math.atan2(-v.x,v.y)
   }
   const {head,legs,tail,weather}=buffalo(bot,body,group)
   // Gom vật thể lặp lại để giảm số lệnh vẽ trên điện thoại.
@@ -125,8 +125,25 @@ export function scene(host){
     world.fog=new T.FogExp2(world.background,p.rain?.061:.034)
     sun.intensity=p.rain?.75:2.25
   }
+  const rim=new T.DirectionalLight(0xb1dfff,1.65)
+  rim.position.set(-3,4,-5)
+  world.add(rim)
+  // Lớp 1 chỉ hiển thị robot. Giữ nguyên dữ liệu tiếp xúc địa hình.
+  bot.traverse(o=>o.layers.enable(1))
+  for(const o of world.children)if(o.isLight)o.layers.enable(1)
+  const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x242932,roughness:.65}))
+  floor.layers.set(1);floor.receiveShadow=true
+  world.add(floor)
+  let inspection=false
+  function studio(active){
+    inspection=active
+    cam.layers.set(active?1:0)
+    sun.shadow.camera.layers.set(active?1:0)
+    dirty=true
+    home()
+  }
   function home(){
-    cam.position.copy(orbit.target).add(new V(3.65,1.83,5.09).multiplyScalar(Math.max(1,1.14/cam.aspect)))
+    cam.position.copy(orbit.target).add((inspection?new V(2.97,.86,3.84):new V(3.4,1.54,4.64)).multiplyScalar(Math.max(1,1.18/cam.aspect)))
     orbit.update()
   }
   new ResizeObserver(()=>{
@@ -146,16 +163,21 @@ export function scene(host){
     head.rotation.z=-.11+body.position.y;tail.rotation.x=.17*Math.sin(x*3)
     for(const l of legs){
       const u=(x+l.phase)%1, swing=Math.max(0,(u-.75)*4)
-      const dx=u<.75?.375-u:-.375+.75*swing
+      const dx=.375-u+swing*swing*(3-2*swing)
       const offset=x+dx+l.x-2
       const edge=Math.abs(offset-Math.round(offset/1.2)*1.2)
       const support=offset<-.26?0:hurdles.scale.y*Math.max(0,Math.min(1,(.26-edge)/.11))
-      const rise=m.clearance*Math.sin(pi*swing)
+      const rise=m.clearance*Math.sin(pi*swing)**2
       const lift=pose?pose.foot(l.x+dx,l.z)+rise:Math.max(support,rise)
       const hip=new V(l.x,1.08,l.z).applyQuaternion(body.quaternion).add(body.position)
       const ankle=new V(l.x+dx,.14+lift,l.z)
       const knee=hip.clone().lerp(ankle,.5)
-      knee.x-=l.f*Math.sqrt(Math.max(.003,.54**2-hip.distanceToSquared(ankle)/4))
+      // Gối nằm trên trung trực đoạn nối hông và cổ chân.
+      const reach=hip.clone().sub(ankle)
+      const bend=l.f*Math.sqrt(Math.max(0,.54**2-reach.lengthSq()/4))
+      reach.normalize()
+      knee.x-=bend*reach.y
+      knee.y+=bend*reach.x
       span(l.top,hip,knee);span(l.low,knee,ankle)
       l.joint.position.copy(knee)
       l.foot.position.set(ankle.x,lift,l.z);l.foot.scale.z=current.adaptive?1.06:.57
@@ -163,8 +185,18 @@ export function scene(host){
     const target=new V(.23,.98,0).applyQuaternion(bot.quaternion).add(bot.position).applyQuaternion(bot.parent.quaternion)
     cam.position.sub(orbit.target).add(target);orbit.target.copy(target);orbit.update()
     sun.position.copy(target).add(new V(4,9,5));sun.target.position.copy(target)
-    if(renderer.cpu)renderer.render(world,cam,bot,root,data,current,t)
+    const bg=world.background,fog=world.fog
+    if(inspection){
+      world.background=new T.Color(0x080b11)
+      world.fog=new T.FogExp2(world.background,.122)
+      floor.position.copy(bot.position).applyQuaternion(bot.parent.quaternion)
+      floor.position.y-=.014
+      floor.quaternion.copy(bot.parent.quaternion).multiply(bot.quaternion).multiply(body.quaternion)
+      floor.rotateX(-pi/2)
+    }
+    if(renderer.cpu)renderer.render(world,cam,bot,root,data,current,t,inspection)
     else renderer.render(world,cam)
+    world.background=bg;world.fog=fog
     dirty=false
   }
   function camera(side){
@@ -172,5 +204,5 @@ export function scene(host){
     cam.position.copy(orbit.target).add(direction.multiplyScalar(Math.max(1,1.1/cam.aspect)))
     orbit.update();dirty=true
   }
-  return {configure,draw,home,camera,setGround,layers,cpu:renderer.cpu}
+  return {studio,configure,draw,home,camera,setGround,layers,cpu:renderer.cpu}
 }

@@ -23,7 +23,7 @@ export function canvasView(){
     }
     previous=data
   }
-  function render(world,cam,bot,root,data,p,t){
+  function render(world,cam,bot,root,data,p,t,inspection){
     if(!W||!H)return
     cam.updateMatrixWorld();world.updateMatrixWorld()
     const matrix=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
@@ -36,7 +36,11 @@ export function canvasView(){
       if(!width){ctx.closePath();ctx.fill()}
       ctx.stroke()
     }
-    if(data){
+    if(inspection){
+      const gradient=ctx.createRadialGradient(W*.5,H*.79,0,W*.5,H*.79,H*.72)
+      gradient.addColorStop(0,'#36404a');gradient.addColorStop(1,'#070910')
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H)
+    }else if(data){
       if(data!==previous)prepare(data,root)
       const buf=new Uint32Array(pixels.data.buffer)
       buf.fill(p.rain?0xffc2bcab:0xffeae3da);depth.fill(Infinity)
@@ -130,11 +134,11 @@ export function canvasView(){
       }
     })
     ctx.putImageData(frame,0,0)
-    if(p.water){
+    if(!inspection&&p.water){
       const level=project(new T.Vector3(0,p.water/100,0).applyMatrix4(bot.matrixWorld))
       ctx.fillStyle='#409dab88';ctx.fillRect(0,level.y,W,H)
     }
-    if(p.rain)for(let i=0;i<140;i++){
+    if(!inspection&&p.rain)for(let i=0;i<140;i++){
       ctx.fillStyle='#e5f5ff99';ctx.fillRect(i*223%W,(i*117+t*420)%H,1,10)
     }
   }

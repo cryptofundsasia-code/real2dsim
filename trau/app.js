@@ -1,6 +1,6 @@
 import {ids,loadGround} from './lidar.js'
-import {routes,solve} from './model.js?v=black1'
-import {scene} from './scene.js?v=black1'
+import {routes,solve} from './model.js?v=alloy2'
+import {scene} from './scene.js?v=alloy2'
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toFixed(d).replace('.',',')
 const sliders=[
@@ -95,6 +95,11 @@ window.onhashchange=fromHash
 document.querySelectorAll('input[type=range],#weather,#mode').forEach(e=>e.oninput=()=>{if(ready)update()})
 $('start').onclick=()=>{if(x>=end)reset();running=!running;status()}
 $('reset').onclick=reset
+$('studio').onclick=()=>{
+  const active=$('studio').getAttribute('aria-pressed')!=='true'
+  $('studio').setAttribute('aria-pressed',String(active))
+  view.studio(active)
+}
 $('camera').onclick=view.home
 $('profile').onclick=()=>view.camera([0,1.05,5.68])
 $('above').onclick=()=>view.camera([0,6,.12])
